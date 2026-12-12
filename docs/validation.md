@@ -137,3 +137,20 @@ Tre fel hittades genom att läsa de förlorade texterna, och de lagades innan re
 - Frågorna kostar användaren ett svar till. Den som bara vill ha en text direkt får den, men den blir kortare och har frågor inom hakparentes.
 
 `claude plugin validate` godkände marketplace-filen och pluginet med `--strict` efter ändringarna, och `npm run build` kör 55 tester.
+
+## Uppgiftsstyrda råd och granskning, 12 december 2026
+
+Lokalt bygge med 60 godkända tester. Pluginet och katalogfilen klarade `claude plugin validate --strict`. Webbverkstaden och MCP använder samma tio fokus, samma rangordning och samma frågor för valda uppgifter. En människa eller AI-klient kan välja fokus själv. Det automatiska förslaget bygger på ord i uppgift och målgrupp och kan missa avsikten.
+
+- I webbläsaren kontrollerades svenska och engelska, 390 och 1280 pixlars bredd, manuellt val, språkbyte, återställning av sparad brief, ny brief, det färdiga skrivunderlaget och markering av ord i utkastet. När ett svenskt underlag skapades och text granskades syntes bara ett läsanrop för skrivbiblioteket utöver statiska filer.
+- En lokal HTTP-klient mot MCP fick råd om steget efter klicket för ”Folk klickar men ingen bokar demo”. Texten ”Alltid gratis. Spara 50 %. Läs mer.” gav fyra separata kontrollfrågor trots att floskelkollen var ren. Frågorna visar vad som behöver styrkas eller förtydligas. De kan missa fel och även markera korrekta formuleringar.
+
+### Jämförelse med version 798f1f3 och utan Sigge
+
+`evaluations/compare` kördes med sex fiktiva uppdrag, Sonnet som skribent, simulerad företagare och Opus som domare. Varje par bedömdes i båda ordningarna. Resultaten gäller modellens preferenser. Ingen konvertering har mätts. Uppgifterna användes även under utvecklingen och är inget oberoende test. I loggarna syns anrop till den lokala MCP-servern. Det isolerar inte effekten av instruktionerna i pluginet utan uppkoppling.
+
+Med en ägare som svarade vann den nya versionen tre gånger mot den tidigare och förlorade tre gånger. Den vann båda landningssidorna och säljmejlet. Den tidigare versionen vann på välkomstmejlet, LinkedIn-inlägget och omskrivningen. Mot samma modell utan Sigge vann den nya alla sex. Ägaren svarade i sammanlagt sju omgångar med den nya versionen och elva med den tidigare, utöver slutfrågan som alla fick. Två tidigare iterationer gav 3–2 med en oavgjord respektive 2–4 mot samma tidigare version. Det finns inget tydligt stöd för att all copy blivit bättre.
+
+En redaktörsanteckning om moms kom med i ett färdigt inlägg. Efter jämförelsen utökades kontrollen för instruktioner i hakparenteser. Den fångar den formuleringen i ett separat test. Den kan inte garantera att AI-klienten rättar texten. Ett röstprov gav också upphov till ett mottagarnamn som inte var bekräftat.
+
+När ägaren avböjde intervjun och bara fyllde luckor eller rättade fel blev det också 3–3 mot tidigare Sigge och 6–0 mot modellen utan Sigge. I den omgången vann den nya versionen på landningssidorna och välkomstmejlet. Även då fanns formuleringar som gick längre än underlaget. Båda versionerna behövde två svar per uppgift.

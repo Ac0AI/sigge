@@ -20,9 +20,9 @@ test('explicit profile choice wins over topic routing and facts survive the expo
   assert.match(result.prompt,/inte självständigt verifierade/);
   assert.match(result.prompt,/Röstprov visar stil, inte produktfakta/);
 });
-test('automatic routing is bounded and does not turn health or motivation profiles into copy evidence',()=>{
+test('only a profile the user selected is included in a writing prompt',()=>{
   const people=selectPerspectives({...brief,perspective:'',task:'En text om fokus och motivation'},library.people);
-  assert.ok(people.length<=3);assert.ok(people.every(p=>p.category!=='Fördjupning'));
+  assert.deepEqual(people, []);
   assert.deepEqual(selectPerspectives({...brief,perspective:'socrates'},library.people).map(p=>p.id),['socrates']);
   assert.deepEqual(selectPerspectives({...brief,perspective:'not-a-profile'},library.people),[]);
 });

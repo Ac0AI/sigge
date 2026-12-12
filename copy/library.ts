@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Bm25 } from "../server/search.js";
 import { loadBrains, type Brain } from "../server/brains.js";
 import { frameworkSchema, profileSchema, type Profile, type Framework, type Person } from "./schema.js";
-import { expandQuery } from "./query.js";
+import { expandQuery, frameworkIndex, rankFrameworks } from "./query.js";
 import { z } from "zod";
 import { notices, type Language } from "./locale.js";
 
@@ -31,13 +31,7 @@ export class CopyLibrary {
     readonly brandFile = "",
   ) {
     if (new Set(frameworks.map((f) => f.id)).size !== frameworks.length) throw new Error("Duplicate framework id");
-    this.index = new Bm25(frameworks.map((f, id) => ({
-      id,
-      fields: {
-        text: [f.summary, f.useWhen, ...f.principles, ...f.questions].join(" "),
-        boosted: [f.title, f.author, f.category, ...f.keywords].join(" "),
-      },
-    })));
+    this.index = frameworkIndex(frameworks);
     if (new Set(people.map(p=>p.id)).size !== people.length) throw new Error('Duplicate profile id');
     this.peopleIndex = new Bm25(people.map((p,id)=>({id,fields:{text:[p.summary,...p.principles,...p.questions].join(' '),boosted:[p.id,p.name,p.category,...p.topics].join(' ')}})));
   }
@@ -66,15 +60,7 @@ export class CopyLibrary {
   }
 
   search(query: string, limit = 4) {
-    const translation = expandQuery(query);
-    // Original wording gets priority; concept matches help across Swedish/English.
-    const raw = new Map(this.index.search(query).map((h) => [h.doc, h.score]));
-    const merged = new Map(raw);
-    for (const hit of this.index.search(translation.expanded)) {
-      merged.set(hit.doc, (raw.get(hit.doc) ?? 0) + hit.score * 0.35);
-    }
-    const results = [...merged.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit)
-      .map(([doc]) => this.frameworks[doc]);
+    const results = rankFrameworks(this.index, this.frameworks, query).slice(0, limit);
     return {
       query, language: this.language, notice: this.notice.native,
       results,

@@ -32,6 +32,19 @@ test("anyone can connect to /mcp without an account and use every tool", async (
   assert.equal(people.people.length, 59);
 });
 
+test("a chosen focus overrides the wording and a clean pattern scan still returns terms to verify", async (t) => {
+  const base = await serve(t, createApp(library));
+  const client = new Client({ name: "sigge-advice-test", version: "1.0.0" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp")));
+  t.after(() => client.close());
+  const kit = await client.callTool({ name: "get_writing_kit", arguments: { task: "Skriv om vår prissida", focus: "trust" } });
+  assert.match((kit.structuredContent as { advice: { question: string } }).advice.question, /tvivlar/);
+  const check = await client.callTool({ name: "check_ai_patterns", arguments: { text: "Alltid gratis." } });
+  const { clean, review } = check.structuredContent as { clean: boolean; review: { quote: string }[] };
+  assert.equal(clean, true);
+  assert.deepEqual(review.map(r => r.quote), ["Alltid", "gratis"]);
+});
+
 test("clients that signed in before the accounts were removed keep working", async (t) => {
   const base = await serve(t, createApp(library));
   // An old token is ignored, not rejected.

@@ -1,13 +1,15 @@
+import { approach, focuses, suggestFocus } from '../copy/focus.ts';
 import { buildWritingPrompt } from '../copy/brief.ts';
 import { language, t, apiPath, onLanguageChange } from './i18n.js';
 import { examples, revisionInstructions } from './examples.js';
 import { films } from './film.js';
+import { reviewCopy } from '../copy/review.ts';
 import { findSlop } from './slop.js';
 
 // The web workshop is the no-account way in: a brief becomes a writing prompt for any AI chat.
 // Connected AI clients use the same knowledge directly over MCP.
 const $ = id => document.getElementById(id);
-const fields = ['task','audience','channel','length','tone','voice','facts','mustKeep','perspective','language'];
+const fields = ['task','audience','focus','channel','length','tone','voice','facts','mustKeep','perspective','language'];
 const storageKey = 'sigge-workspace-v1';
 const kits = new Map();
 let kit = null, displayKit = null, pendingPerspective = '', languageChosen = false, latestLoad = 0, findings = [];
@@ -15,8 +17,27 @@ const el = (tag,text,className) => {const node=document.createElement(tag);if(te
 const outputLanguage = () => $('language').value === 'en' ? 'en' : 'sv';
 function notify(message,error=false) {$('notice').textContent=message;$('notice').hidden=!message;$('notice').className='notice'+(error?' error':'');}
 function brief() {return Object.fromEntries(fields.map(id=>[id,id==='perspective'?pendingPerspective:$(id).value]));}
+function populateFocus() {
+  const previous = $('focus').value;
+  const options = focuses.map(key => new Option(t('focus_' + key), key));
+  $('focus').replaceChildren(new Option('', ''), ...options);
+  $('focus').value = previous;
+}
+function updateAdvice() {
+  const task = $('task').value.trim();
+  $('brief-advice').hidden = task.length < 8;
+  const suggested = suggestFocus(task, $('audience').value) ?? 'offer';
+  const label = t('focusAuto') + ' · ' + t('focus_' + suggested);
+  if ($('focus').options[0].textContent !== label) $('focus').options[0].textContent = label;
+  const advice = approach($('focus').value || suggested, language);
+  if ($('focus-question').textContent === advice.question) return;
+  $('focus-move').textContent = advice.move;
+  $('focus-question').textContent = advice.question;
+}
 function fill(data) {
+  $('focus').value = '';
   for (const id of fields) if (typeof data[id] === 'string') $(id).value=data[id];
+  updateAdvice();
   if (typeof data.perspective === 'string') pendingPerspective=data.perspective;
   if (!data.language) $('language').value='sv'; // Saved v1 briefs were Swedish.
 }
@@ -68,43 +89,71 @@ function run() {
   $('prompt-context').textContent=[...data.frameworks.map(f=>f.title),...data.people.map(p=>p.name)].join(' · ');
   $('prompt-copy-status').textContent='';$('prompt-dialog').showModal();
 }
-// Detect mode: name each pattern with the quoted passage and a fix; never rewrite or score.
-function scanSlop() {
-  const text=$('check-text').value,list=$('slop-list'),index=language==='en'?1:0;findings=findSlop(text);
-  list.replaceChildren();$('slop-report').hidden=false;$('fix-status').textContent='';
-  $('slop-title').textContent=findings.length?t('slopFound',{count:findings.length}):t('slopClean');
-  $('fix-slop').hidden=!findings.length;$('slop-report').classList.toggle('is-clean',!findings.length);
-  for(const finding of findings){
-    const item=el('li'),button=el('button',null,'slop-item');button.type='button';
-    button.append(el('strong',finding.label[index]),el('q',finding.quote),el('span',finding.fix[index]));
-    button.addEventListener('click',()=>{$('check-text').focus();$('check-text').setSelectionRange(finding.start,finding.end);});
-    item.append(button);list.append(item);
+function renderFindings(list, items) {
+  list.replaceChildren();
+  for (const {start, end, quote, label, suggestion} of items) {
+    const item = el('li'), button = el('button', null, 'slop-item');
+    button.type = 'button';
+    if (label) button.append(el('strong', label));
+    button.append(el('q', quote), el('span', suggestion));
+    button.addEventListener('click', () => {
+      $('check-text').focus();
+      $('check-text').setSelectionRange(start, end);
+    });
+    item.append(button);
+    list.append(item);
   }
+}
+function scanSlop() {
+  const text = $('check-text').value, index = language === 'en' ? 1 : 0;
+  // Verification questions must never become instructions to delete valid claims.
+  const review = reviewCopy(text, language);
+  $('review-report').hidden = !review.length;
+  renderFindings($('review-list'), review.map(item => ({...item, suggestion: item.question})));
+  findings = findSlop(text);
+  $('slop-report').hidden = false;
+  $('fix-status').textContent = '';
+  $('slop-title').textContent = findings.length ? t('slopFound', {count: findings.length}) : t('slopClean');
+  $('fix-slop').hidden = !findings.length;
+  $('slop-report').classList.toggle('is-clean', !findings.length);
+  renderFindings($('slop-list'), findings.map(item => ({...item, label: item.label[index], suggestion: item.fix[index]})));
 }
 // The fix prompt carries the findings and the text, so any AI chat can make the minimum edit.
 function fixPrompt() {
   const text=$('check-text').value,index=/[åäö]/i.test(text)||language==='sv'?0:1,locale=index?'en':'sv';
   return [revisionInstructions[locale].deslop,t('fixFindings'),...findings.map(f=>`- ${f.label[index]}: ”${f.quote}” – ${f.fix[index]}`),t('fixText'),text].join('\n\n');
 }
-$('check-text').addEventListener('input',()=>{$('scan-slop').disabled=!$('check-text').value.trim();});
+$('check-text').addEventListener('input', () => {
+  $('scan-slop').disabled = !$('check-text').value.trim();
+  $('slop-report').hidden = $('review-report').hidden = true;
+  findings = [];
+});
 $('scan-slop').addEventListener('click',scanSlop);
 $('fix-slop').addEventListener('click',async()=>{const ok=await copy(fixPrompt(),t('fixCopied'));$('fix-status').textContent=t(ok?'fixCopied':'promptManual');});
 $('brief').addEventListener('submit',event=>{event.preventDefault();run();});
-for(const id of fields)$(id).addEventListener('input',()=>{if(id==='perspective'){pendingPerspective=$('perspective').value;updateReadyNote();}save();});
+for (const id of fields) $(id).addEventListener('input', () => {
+  if (['task','audience','focus'].includes(id)) updateAdvice();
+  if (id === 'perspective') {
+    pendingPerspective = $('perspective').value;
+    updateReadyNote();
+  }
+  save();
+});
 $('language').addEventListener('change',()=>{languageChosen=true;loadKit();});
 $('remember').addEventListener('change',()=>{if($('remember').checked)save();else{try{localStorage.removeItem(storageKey);}catch{}notify(t('storageOff'));}});
-$('new-document').addEventListener('click',()=>{$('brief').reset();$('language').value=language;languageChosen=false;pendingPerspective='';$('more-settings').open=false;save();loadKit();notify(t('newBrief'));$('task').focus();});
+$('new-document').addEventListener('click',()=>{$('brief').reset();updateAdvice();$('language').value=language;languageChosen=false;pendingPerspective='';$('more-settings').open=false;save();loadKit();notify(t('newBrief'));$('task').focus();});
 $('load-example').addEventListener('click',()=>{fill(examples[language].brief);languageChosen=false;save();loadKit();notify(t('exampleLoaded'));});
 $('privacy-button').addEventListener('click',()=>$('privacy-dialog').showModal());
 $('copy-prompt').addEventListener('click',async()=>{const ok=await copy($('prompt-text').value,t('promptCopied'));$('prompt-copy-status').textContent=t(ok?'promptCopied':'promptManual');});
 for(const button of document.querySelectorAll('.close-dialog'))button.addEventListener('click',()=>button.closest('dialog').close());
 $('privacy-dialog').querySelector('.close-privacy').addEventListener('click',()=>$('privacy-dialog').close());
 onLanguageChange(()=>{
+  populateFocus();updateAdvice();
   if(!languageChosen)$('language').value=language;
   notify('');loadKit();if(!$('slop-report').hidden)scanSlop();
 });
 $('language').value=language;
-restore();
+populateFocus();restore();updateAdvice();
 const selected=new URLSearchParams(location.search).get('perspective');
 if(selected)pendingPerspective=selected;
 loadKit();films();
