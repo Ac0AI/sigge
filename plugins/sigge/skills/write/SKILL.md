@@ -13,6 +13,10 @@ Look for a brand file and read it first: `sigge-brand.md` in the working folder,
 
 ## 2. Ask for what is missing
 
+Start with the decision this person faces. If the Sigge tools are available, call `get_writing_kit` once now with the task, audience, channel and output language. Include the main obstacle as `focus` when clear. Keep private details in the conversation. Use the suggested question to fill a real gap. Let the answers override the suggestion.
+
+Offline, ask for the detail that could change the entire angle. For a price objection, ask what the reader compares it with and what costs extra. For a stalled booking, ask where people stop and what the next screen requires. For a welcome email, ask what they have done already and how they will recognize their first success. For a post about a decision, ask what happened and who felt the consequences.
+
 Four things decide the copy. If the brand file and the conversation already answer them, go to step 3.
 
 1. **The offer and its terms.** What is sold, what it costs, what is included, what happens after the click.
@@ -20,9 +24,11 @@ Four things decide the copy. If the brand file and the conversation already answ
 3. **The proof.** What customers have said, word for word, and numbers the business can stand behind.
 4. **The voice.** Something the sender wrote themselves.
 
-Ask for the ones that are missing in one message, at most four questions of a line or two each, worded for this task. Ask for the thing itself: "paste a review" gets more than "describe your customers." Then stop and wait for the answers. Do not draft first: a draft full of placeholders gets the gaps filled in and nothing more, and the customers' words and the sender's voice never arrive. Ask a second time only if something that decides the copy is still missing.
+Lead with the most useful question, without a preamble. Ask for the ones that are missing in one message, at most four questions of a line or two each, worded for this task. Ask for the thing itself: "paste a review" gets more than "describe your customers." Then stop and wait for the answers. Do not draft first: a draft full of placeholders gets the gaps filled in and nothing more, and the customers' words and the sender's voice never arrive. Ask a second time only if something that decides the copy is still missing.
 
 If the user does not know what the reader doubts, do not let it drop. Name the two or three doubts a reader of this kind usually has and ask what is true about each: "Offices tend to ask about HIPAA and whether patients can opt out. What is the case for you?" You can guess the doubts. Only the business has the answers.
+
+An explicit “we have no reviews” counts as an answer. Ask what happened the last time the promise was put to the test. If the owner has no story, use a verifiable product detail. Check permission and attribution before quoting. When a claim conflicts with the supplied terms, ask which is current before using it.
 
 This holds for rewrites too. When the text you are asked to improve contains no facts, the questions are the job.
 
@@ -51,7 +57,7 @@ Settle these five lines first. If you cannot fill one from the material, that is
 - **Answer:** the fact, quote or term in the material that answers that doubt. If there is none, promise less.
 - **Action:** the one thing they should do next, and what happens when they do.
 
-Then choose the moves. If the Sigge tools are available (a tool named `get_writing_kit`), call it once with the task, the audience, the channel and the output language; it returns the frameworks that fit, with a table for choosing a move ([references/connected.md](references/connected.md) lists the other tools). Otherwise read the writing guide for the output language ([references/swedish.md](references/swedish.md) or [references/english.md](references/english.md)) and pick at most three frameworks from [references/frameworks-sv.md](references/frameworks-sv.md) or [references/frameworks-en.md](references/frameworks-en.md). Use one or two moves that answer the doubt, not all of them. [references/channels.md](references/channels.md) covers landing pages, ads and emails. The frameworks' examples are fictional: use the way of working, never their wording or facts.
+Then choose the moves. Use the kit from step 2 if available. It includes a table for choosing a move ([references/connected.md](references/connected.md) lists the other tools). Otherwise read the writing guide for the output language ([references/swedish.md](references/swedish.md) or [references/english.md](references/english.md)) and pick at most three frameworks from [references/frameworks-sv.md](references/frameworks-sv.md) or [references/frameworks-en.md](references/frameworks-en.md). Use one or two moves that answer the doubt, not all of them. [references/channels.md](references/channels.md) covers landing pages, ads and emails. The frameworks' examples are fictional: use the way of working, never their wording or facts.
 
 ## 4. Draft
 
@@ -72,14 +78,15 @@ Go through the draft line by line before anyone sees it.
 3. **Portability.** Would this sentence fit unchanged at a competitor? Replace it with something only this business can say, or cut it.
 4. **Doubt.** Is the main doubt answered before the action, with the proof beside it? If the material holds no answer to it, ask the user for that one fact before you deliver.
 5. **Cut.** Remove warm-up openings, points made twice and adjectives that carry no fact. A draft usually loses a tenth or more.
-6. **Voice.** Read it against the sample. Would the sender say this?
-7. **Patterns.** Check for AI-writing patterns with the first of these that is available: the `check_ai_patterns` tool, `node scripts/check.mjs --lang sv draft.txt` in this skill's folder (`--lang en` for English; it also reads standard input), or the section on AI patterns in the writing guide. Make the minimum edit for each finding.
+6. **Voice.** Read the opening as if the sender were talking to one hesitant customer. Use the rhythm and characteristic words of the sample. Give their best real detail room, even in a short piece. Check permission for personal stories and quotes.
+7. **Reader check.** Apply the kit’s suggested check if it fits. Read the headline on its own. Never turn one customer’s result into a promise to everyone. Remove sentences copied from the voice sample. Walk through the next step and check it matches what the product actually does. If the obstacle could be a broken flow, suggest a way to verify it.
+8. **Patterns.** Check for AI-writing patterns with the first of these that is available: the `check_ai_patterns` tool, `node scripts/check.mjs --lang sv draft.txt` in this skill's folder (`--lang en` for English; it also reads standard input), or the section on AI patterns in the writing guide. Make the minimum edit for each pattern. When the tool returns a separate `review` list, verify each passage against the brief even if `clean` is true. Preserve supported terms. Fix unsupported promises in the actual copy before delivery. A note to the user cannot excuse one.
 
 For a long or important piece, also apply the relevant checks in [references/chief.md](references/chief.md).
 
 ## 6. Deliver
 
-Give the finished copy first. Then, briefly:
+Give the finished copy first. Stop there if the user requested copy only. Otherwise add these notes briefly.
 
 - **Angle:** one sentence saying who the copy is for, which doubt it answers and with what.
 - **To check:** assumptions you made and details the user should confirm. Leave this out if there are none.

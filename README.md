@@ -68,7 +68,7 @@ Namnet `copy-brains` behålls för befintliga klientkopplingar. Detta kommando k
 
 | Verktyg | Funktion |
 | --- | --- |
-| `get_writing_kit` | Börja här: vad som ska frågas före utkastet, arbetsordning, högst tre ramverk, kanalråd och skrivguide i ett svar |
+| `get_writing_kit` | Välj fokus för uppgiften och få frågor, skrivråd, en kontrollfråga, högst tre ramverk och skrivguide |
 | `get_brand_file` | Sätt upp en varumärkesfil: intervjufrågorna och filens format |
 | `list_copy_frameworks` | Lista ramverken |
 | `search_copy_knowledge` | Hitta tillämpningar på valt språk |
@@ -79,7 +79,7 @@ Namnet `copy-brains` behålls för befintliga klientkopplingar. Detta kommando k
 | `list_copy_people` | Lista alla 59 profiler |
 | `search_copy_people` | Hitta perspektiv efter namn eller ämne |
 | `get_copy_person` | Läs tillämpningar och källhänvisningar |
-| `check_ai_patterns` | Granska en text mot vanliga AI-mönster, med citat och förslag |
+| `check_ai_patterns` | Hitta AI-mönster och få separata frågor om formuleringar att kontrollera |
 
 Ange `language: "en"` för engelska svar i MCP; svenska är standard. `get_swedish_writing_guide` ger alltid svenska. CLI kan köras med `COPY_BRAINS_LANGUAGE=en`. Servern har också två färdiga prompter, `write` och `check`, för klienter som visar MCP-prompter.
 
@@ -115,7 +115,11 @@ Kod och egna tillämpningar är MIT-licensierade. Licensen omfattar inte de exte
 
 ## Skrivverkstaden på webben
 
-Börja med uppgift, mottagare och fakta. Under **Fler inställningar** finns textens språk, format, röstprov och personval. **Skapa skrivunderlag** sammanställer brief, högst tre ramverk, högst tre personperspektiv och skrivguiden för valt språk i webbläsaren. Kopiera det till din AI-chatt. Befintlig text kan bearbetas med ett separat ändringsunderlag. Textredigering, nedladdning och frivillig lokal lagring fungerar utan konto.
+Skriv vad du vill få läsaren att göra. Sigge föreslår ett fokus, ett sätt att skriva och en fråga du kan besvara i faktarutan. Byt fokus om ett annat problem är viktigare. Förslaget bygger på ord i uppgiften och beskrivningen av läsaren. Samma råd finns i `get_writing_kit` under `advice`. AI-klienten kan välja `focus` från samtalet.
+
+Under **Fler inställningar** finns språk, format, röstprov och personval. **Skapa skrivunderlag** sammanställer briefen, högst tre ramverk, det perspektiv du eventuellt valt och skrivguiden i webbläsaren. Klistra in underlaget i din AI-chatt. Din AI frågar efter det som saknas före utkastet.
+
+**Granska texten** visar också formuleringar att kontrollera före publicering. Klicka för att markera orden i texten. Sigge visar högst ett exempel per typ av kontroll. I `check_ai_patterns` ligger dessa frågor i `review`. Fältet `clean` gäller bara AI-mönster. Kontrollerna använder ord och uttryck i den inskickade texten och kan inte verifiera påståenden.
 
 **Fakta och villkor i en brief skickas inte till ett API av den publika skrivverkstaden.** Biblioteket laddas via läsande API:er. Kopiering till en annan AI-tjänst är användarens eget steg.
 

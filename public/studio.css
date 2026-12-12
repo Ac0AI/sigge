@@ -23,6 +23,11 @@ main{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
 .brief-panel #brief>label:first-child{margin-top:0}
 .field-row{display:flex;gap:12px;margin-top:18px}
 .field-row label{flex:1;min-width:0}
+.brief-advice{margin-top:18px;padding:14px 16px;background:var(--blue-soft);border-radius:var(--radius-sm);font-size:14px}
+.brief-panel .brief-advice label[for=focus]{margin:0;color:var(--blue-deep)}
+.brief-advice select{border-color:var(--blue-line)}
+.brief-advice p{margin:10px 0 0}
+#focus-question{font-weight:600}
 .brief-details{border:1px solid var(--line);border-radius:14px;margin-top:22px;padding:0 16px;background:var(--card)}
 .brief-details summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:14px 0}
 .brief-details summary::-webkit-details-marker{display:none}
@@ -98,13 +103,13 @@ main{max-width:var(--max);margin:0 auto;padding:0 var(--gutter)}
 /* AI-tell report: a list of findings, each one selects its passage. */
 .slop-report{margin-top:16px;border-radius:16px;padding:16px;background:#fffbea}
 .slop-report.is-clean{background:var(--green-soft)}
-#slop-title{font:500 18px/1.25 var(--serif);margin:0}
-#slop-note{font-size:12px;color:var(--muted);margin:4px 0 0}
-#slop-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.slop-report h4{font:500 18px/1.25 var(--serif);margin:0}
+.slop-report>p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.slop-report ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
 .slop-item{display:grid;grid-template-columns:1fr;gap:2px 14px;width:100%;text-align:left;border:1px solid #eadfb4;background:#fff;border-radius:12px;padding:10px 14px;color:var(--ink)}
 .slop-item:hover{border-color:var(--ink)}
 .slop-item strong{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8a6d12}
-.slop-item q{font:15px/1.4 var(--serif);quotes:'”' '”'}
+.slop-item q{overflow-wrap:anywhere;font:15px/1.4 var(--serif);quotes:'”' '”'}
 .slop-item q:lang(en){quotes:'“' '”'}
 .slop-item span{font-size:12.5px;color:var(--muted)}
 #fix-slop{margin-top:14px}

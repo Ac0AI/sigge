@@ -1,4 +1,5 @@
-import { tokenize } from "../server/search.js";
+import type { Framework } from "./schema.js";
+import { Bm25, tokenize } from "../server/search.js";
 
 // Explicit vocabulary support for this copy library, not general machine translation.
 const concepts = [
@@ -27,4 +28,26 @@ export function expandQuery(query: string): { original: string; expanded: string
   }
   const addedTerms = [...added];
   return { original: query, expanded: [query, ...addedTerms].join(" "), addedTerms };
+}
+
+export function frameworkIndex(frameworks: Framework[]) {
+  return new Bm25(frameworks.map((f, id) => ({
+    id,
+    fields: {
+      text: [f.summary, f.useWhen, ...f.principles, ...f.questions].join(" "),
+      boosted: [f.title, f.author, f.category, ...f.keywords].join(" "),
+    },
+  })));
+}
+
+export function rankFrameworks(index: Bm25, frameworks: Framework[], query: string) {
+  const translation = expandQuery(query);
+  // Original wording gets priority; concept matches help across Swedish/English.
+  const raw = new Map(index.search(query).map((h) => [h.doc, h.score]));
+  const merged = new Map(raw);
+  for (const hit of index.search(translation.expanded)) {
+    merged.set(hit.doc, (raw.get(hit.doc) ?? 0) + hit.score * 0.35);
+  }
+  return [...merged.entries()].sort((a, b) => b[1] - a[1])
+    .map(([doc]) => frameworks[doc]);
 }

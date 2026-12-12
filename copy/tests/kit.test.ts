@@ -42,7 +42,9 @@ test("the kit follows the output language and never repeats the guide as a frame
 test("the kit asks for the audience only when it is missing", () => {
   const without = buildCopyKit(library, { task: "Skriv en annons för vår bokföringsbyrå", language: "sv" });
   const withAudience = buildCopyKit(library, { task: "Skriv en annons för vår bokföringsbyrå", audience: "Egenföretagare", language: "sv" });
-  assert.equal(without.ask.length, withAudience.ask.length + 1);
+  assert.equal(without.ask.length, 4);
+  assert.match(without.ask[0], /Vem läser/);
+  assert.doesNotMatch(withAudience.ask.join(" "), /Vem läser/);
   assert.equal(withAudience.ask.length, 4);
   assert.match(withAudience.ask[2], /ordagrant/);
 });

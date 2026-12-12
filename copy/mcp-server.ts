@@ -4,6 +4,8 @@ import { type CopyLibrary } from './library.js';
 import { personSchema } from './schema.js';
 import { withCategoryLabels, type Language } from './locale.js';
 import { findSlop } from '../client/slop.js';
+import { reviewCopy } from './review.js';
+import { focuses } from './focus.js';
 import { buildBrandFileKit, buildCopyKit, channels } from './kit.js';
 
 const annotations = {readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false};
@@ -14,7 +16,7 @@ const labelled = (value: object, language: Language = 'sv') => result(withCatego
 const result = (value: object) => ({content:[{type:'text' as const,text:JSON.stringify(value,null,2)}],structuredContent:value as Record<string,unknown>});
 
 export function createCopyServer(library: CopyLibrary) {
-  const server = new McpServer({name:'sigge',title:'Sigge',version:'1.4.0'}, {
+  const server = new McpServer({name:'sigge',title:'Sigge',version:'1.5.0'}, {
     instructions:'Sigge: copy frameworks, perspectives and writing guides in Swedish and English, plus a check for AI-writing patterns. '+
       'For any writing or rewriting task, call get_writing_kit first and follow its steps in order: get the material only the business has, decide, draft, edit, check. One call returns the steps, the questions to ask, the frameworks that fit, channel guidance and the writing guide. '+
       'If the conversation or project holds a Sigge brand file, read it first and do not ask for what it already answers. '+
@@ -24,7 +26,19 @@ export function createCopyServer(library: CopyLibrary) {
       'Before returning a draft, run check_ai_patterns on it and make the minimum edit that removes what it finds. '+
       'Preserve facts, terms and uncertainty. Distinguish our own applications from author advice and endorsements. These read-only tools call no external service and save no text.',
   });
-  server.registerTool('get_writing_kit',{title:'Get a writing kit',description:'Start here for any copy task, before writing anything: writing, rewriting or improving a landing page, email, ad, LinkedIn post or product text. When the user has given little to go on, it tells you what to ask them first; ask it, and wait for the answers, before you draft. Describe the task in a sentence or two and get back, in one call, the working order to follow, the questions to ask the user when the material is thin, up to three frameworks that fit the task with their moves, common mistakes and a complete worked example, guidance for the channel and the writing guide for the output language. Describe the task only; facts, prices and customer details stay in the conversation and are not needed here.',inputSchema:{task:z.string().trim().min(8).max(2000).describe('What the text should achieve, in a sentence or two. Swedish or English.'),audience:z.string().trim().max(1000).optional().describe('Who reads it and in what situation, if known.'),channel:z.enum(channels).optional().describe('Where the text will be used.'),person:personSchema.optional().describe('Optional profile id from list_copy_people, when the user asked for a specific perspective.'),language},annotations},async({task,audience,channel,person,language})=>labelled(buildCopyKit(library,{task,audience,channel,person,language}),language));
+  server.registerTool('get_writing_kit', {
+    title: 'Get a writing kit',
+    description: 'Start here for any copy task, before writing anything: writing, rewriting or improving a landing page, email, ad, LinkedIn post or product text. When the user has given little to go on, it tells you what to ask them first; ask it, and wait for the answers, before you draft. Name the reader’s decision or obstacle when known. Get a specific writing move and a way to check it. Describe the task in a sentence or two and get back, in one call, the working order to follow, the questions to ask the user when the material is thin, up to three frameworks that fit the task with their moves, common mistakes and a complete worked example, guidance for the channel and the writing guide for the output language. Describe the task only; facts, prices and customer details stay in the conversation and are not needed here.',
+    inputSchema: {
+      task: z.string().trim().min(8).max(2000).describe('What the text should achieve, in a sentence or two. Swedish or English.'),
+      focus: z.enum(focuses).optional().describe('Choose the main writing problem when known. Use action for drop-off, welcome for onboarding, outreach for prospecting, story for a decision, test for an experiment. Omit when unsure.'),
+      audience: z.string().trim().max(1000).optional().describe('Who reads it and in what situation, if known.'),
+      channel: z.enum(channels).optional().describe('Where the text will be used.'),
+      person: personSchema.optional().describe('Optional profile id from list_copy_people, when the user asked for a specific perspective.'),
+      language,
+    },
+    annotations,
+  }, async input => labelled(buildCopyKit(library, input), input.language));
   server.registerTool('get_brand_file',{title:'Set up a brand file',description:'Use this when the user wants to set Sigge up for their business, teach it their brand or tone of voice, or stop answering the same questions before every text, and when get_writing_kit suggests saving what was learned. Returns the interview questions and the format of a brand file: what the business sells, who buys, what customers say word for word, what it can prove and how it sounds. The assistant writes the file and the user keeps it; Sigge stores nothing.',inputSchema:{language},annotations},async({language})=>result(buildBrandFileKit(library.forLanguage(language),language)));
   server.registerTool('list_copy_frameworks',{title:'List copy frameworks',description:'Use this when the user wants an overview of the copy frameworks in Sigge. Lists all of them with a one-line summary, in Swedish or English. For a writing task, use get_writing_kit instead.',inputSchema:{language},annotations},async({language})=>labelled({frameworks:library.forLanguage(language).list(),language},language));
   server.registerTool('search_copy_knowledge',{title:'Search copy frameworks',description:'Use this when you need frameworks for a specific copy problem that the writing kit did not cover, such as a price objection, a weak headline or unclear positioning. Queries can be Swedish or English; language selects the returned content. No result means no retrieved support.',inputSchema:{query,limit,language},annotations},async({query,limit,language})=>{
@@ -47,9 +61,12 @@ export function createCopyServer(library: CopyLibrary) {
     return person?labelled({person,notice:localized.notice.profile},language):{...result({error:language==='en'?'Unknown person. Use list_copy_people.':'Okänd person. Använd list_copy_people.'}),isError:true};
   });
   server.registerTool('search_copy_people',{title:'Search perspectives',description:'Use this when a second opinion would help a writing decision, or the user asks who has thought about a topic. Searches the 59 profiles by name, topic or problem. Keep the customer\'s own voice.',inputSchema:{query,limit:limit.default(6),language},annotations},async({query,limit,language})=>labelled(library.forLanguage(language).searchPeople(query,limit),language));
-  server.registerTool('check_ai_patterns',{title:'Check a text for AI patterns',description:'Use this before returning any draft, and when the user asks to check a text for AI tells. Checks a text in Swedish or English for common AI-writing patterns: empty buzzwords, false contrasts, throat-clearing openers, colon reveals, recap endings, vague sources, emoji and dash clusters. Returns each pattern with the quoted passage and a suggested fix. It does not rewrite or score the text and says nothing about who wrote it.',inputSchema:{text:z.string().min(1).max(20000),language},annotations},async({text,language})=>{
+  server.registerTool('check_ai_patterns',{title:'Check a text for AI patterns',description:'Use this before returning any draft, and when the user asks to check a text for AI tells. Checks a text in Swedish or English for common AI-writing patterns: empty buzzwords, false contrasts, throat-clearing openers, colon reveals, recap endings, vague sources, emoji and dash clusters. Returns each pattern with the quoted passage and a suggested fix. Separately, review contains passages to check against the brief even when clean is true. Keep supported terms and remove unsupported promises. It does not rewrite or score the text and says nothing about who wrote it.',inputSchema:{text:z.string().min(1).max(20000),language},annotations},async({text,language})=>{
     const index=language==='en'?1:0,findings=findSlop(text).map(f=>({pattern:f.label[index],quote:f.quote,fix:f.fix[index],start:f.start,end:f.end}));
-    return result({language,count:findings.length,clean:findings.length===0,findings,notice:language==='en'?'Patterns are reasons to read again, not proof of AI authorship. Make the minimum edit and keep the writer’s voice and facts.':'Mönstren är skäl att läsa igen, inte bevis för att en AI skrev texten. Gör minsta möjliga ändring och behåll skribentens röst och fakta.'});
+    const edit = language === 'en'
+      ? 'When drafting, read the opening aloud in the sender’s voice. If it could come from anyone, lead with their most telling detail. Put the best supported answer to the main doubt before the action. Remove invented negatives and placeholders you can write around. A missing detail does not imply there is no requirement.'
+      : 'Vid utkast, läs öppningen högt med avsändarens röst. Om vem som helst kunde ha skrivit den, börja med avsändarens mest talande detalj. Sätt det bästa belägget före uppmaningen. Stryk påhittade undantag och platshållare du kan skriva runt. Att ett krav inte nämnts betyder inte att det saknas.';
+    return result({language,count:findings.length,clean:findings.length===0,findings,review:reviewCopy(text,language),edit,notice:language==='en'?'Patterns are reasons to read again, not proof of AI authorship. Make the minimum edit and keep the writer’s voice and facts.':'Mönstren är skäl att läsa igen, inte bevis för att en AI skrev texten. Gör minsta möjliga ändring och behåll skribentens röst och fakta.'});
   });
   const promptLanguage=z.enum(['sv','en']).optional().describe('Language of the finished text: sv or en.');
   const say=(text:string)=>({messages:[{role:'user' as const,content:{type:'text' as const,text}}]});
